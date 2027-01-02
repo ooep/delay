@@ -38,7 +38,7 @@ env:
 jobs:
   run:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 40  # ops 2027-01-02: bake step exceeded 15m, raised to diagnose slow-vs-hung
     env:
       # Opaque env name: Actions echoes every env key into the job log, so the
       # upstream-specific name must not appear there. Value is the same secret.
