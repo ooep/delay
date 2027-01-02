@@ -10,7 +10,11 @@ name: bake-delays
 on:
   # 实际节奏由外部调度器每 5 分钟 dispatch 一次；下面的 cron 只是兜底
   # （GitHub 对高频 schedule 有节流，实测命中率很低）。两者共用同一个
-  # concurrency 组，重叠时后到的一轮被取消，不会重复烘焙。
+  # concurrency 组。cancel-in-progress 必须为 false：单轮烘焙可能超过
+  # 5 分钟（冷缓存拉时刻表时尤其），若取消正在跑的一轮，后到的一轮
+  # 又会冷缓存重跑并再次被取消，形成永远产不出数据的死锁（2027-01-02
+  # 实测停更 11 小时）。false 时新一轮排队等待，GitHub 只保留一个
+  # pending、自动丢弃更旧的 pending，不会堆积，也不会重复烘焙。
   schedule:
     # 运行窗口: 东京时间 05:00 - 次日 02:00 (JST = UTC+9)
     - cron: "*/10 20-23 * * *"
@@ -25,7 +29,7 @@ permissions:
 
 concurrency:
   group: bake-delays-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 env:
   LOG_MODE: ${{ vars.LOG_MODE }}
